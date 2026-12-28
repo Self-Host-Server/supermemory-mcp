@@ -220,15 +220,16 @@ def test_oauth_metadata_absent_when_not_configured(app_client):
 
 def test_oauth_metadata_points_clients_at_authentik(monkeypatch):
     monkeypatch.setenv("MCP_PUBLIC_URL", "https://mcp.example.com/")
-    monkeypatch.setenv("AUTHENTIK_HOST", "https://auth.example.com")
+    monkeypatch.setenv("AUTHENTIK_HOST", "https://auth.example.com/")
+    issuer = "https://auth.example.com/application/o/supermemory-mcp/"
     with TestClient(create_app()) as client:
         for path in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"):
             resource = client.get(path).json()
             assert resource["resource"] == "https://mcp.example.com/mcp"
-            assert resource["authorization_servers"] == ["https://auth.example.com"]
+            assert resource["authorization_servers"] == [issuer]
 
         server = client.get("/.well-known/oauth-authorization-server").json()
 
-    assert server["issuer"] == "https://auth.example.com"
+    assert server["issuer"] == issuer
     assert server["authorization_endpoint"] == "https://auth.example.com/application/o/authorize/"
     assert server["token_endpoint"] == "https://auth.example.com/application/o/token/"
