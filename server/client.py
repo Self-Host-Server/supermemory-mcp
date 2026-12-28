@@ -48,7 +48,9 @@ class SupermemoryClient:
         return f"Stored memory {memory_id}." if memory_id else "Stored memory."
 
     def search(self, query: str) -> str:
-        """Search memories. Returns joined text, or "" when nothing matched.
+        """Search memories. Returns "[id] text" entries, or "" when nothing matched.
+
+        The ids are what delete() and modify() need.
 
         containerTag is always sent -- omitting it searches every container
         on the instance (binding ruling from Task 0).
@@ -59,18 +61,23 @@ class SupermemoryClient:
         # `memory` can be null on a forgotten/redacted result (the backend has a
         # forget state -- see forgetAfter/forgetReason in the add response), so
         # coerce before calling string methods and drop the textless ones.
-        texts = [(r.get("memory") or "").strip() for r in results if isinstance(r, dict)]
-        return "\n\n".join(text for text in texts if text)
+        found = [(r.get("id"), (r.get("memory") or "").strip()) for r in results if isinstance(r, dict)]
+        return "\n\n".join(f"[{memory_id}] {text}" for memory_id, text in found if text)
 
     def delete(self, memory_id: str) -> str:
         """Delete a memory by ID. Returns a confirmation message."""
-        self._request("delete", f"/v4/memories/{memory_id}")
+        self._request("delete", "/v4/memories", {"id": memory_id, "containerTag": self._container_tag})
         return f"Deleted memory {memory_id}."
 
     def modify(self, memory_id: str, new_content: str) -> str:
-        """Update a memory's content by ID. Returns a confirmation message."""
-        self._request("patch", f"/v4/memories/{memory_id}", {"content": new_content})
-        return f"Updated memory {memory_id}."
+        """Update a memory's content by ID. Returns a confirmation naming its new ID.
+
+        The backend stores each edit as a new version with its own ID.
+        """
+        payload = {"id": memory_id, "newContent": new_content, "containerTag": self._container_tag}
+        data = self._request("patch", "/v4/memories", payload)
+        new_id = data.get("id") if isinstance(data, dict) else None
+        return f"Updated memory {memory_id}. Its ID is now {new_id or memory_id}."
 
     def _request(self, method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
         """Make HTTP request and return parsed JSON, or raise SupermemoryError.
@@ -86,7 +93,7 @@ class SupermemoryClient:
             elif method.lower() == "patch":
                 response = self._session.patch(url, json=payload, timeout=TIMEOUT_SECONDS)
             elif method.lower() == "delete":
-                response = self._session.delete(url, timeout=TIMEOUT_SECONDS)
+                response = self._session.delete(url, json=payload, timeout=TIMEOUT_SECONDS)
             else:
                 raise ValueError(f"Unsupported HTTP method: {method}")
         except requests.exceptions.RequestException as exc:
