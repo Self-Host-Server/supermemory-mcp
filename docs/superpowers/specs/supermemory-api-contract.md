@@ -127,14 +127,82 @@ Response:
 
 ---
 
-## Request Headers (Both Endpoints)
+## PATCH /v4/memories — Edit a Memory
+
+Probed 2026-12-28. The ID goes in the body; `PATCH /v4/memories/{id}` returns 404.
+
+**Success (200 OK):**
+
+Request:
+
+```json
+{
+  "id": "b2AmkvUspbCS7HzoZR3kQQ",
+  "newContent": "probe edited",
+  "containerTag": "probe_test"
+}
+```
+
+Response:
+
+```json
+{
+  "id": "MshiSrq2XhNwTBiTNhvwuG",
+  "memory": "probe edited",
+  "version": 2,
+  "parentMemoryId": "b2AmkvUspbCS7HzoZR3kQQ",
+  "rootMemoryId": "b2AmkvUspbCS7HzoZR3kQQ",
+  "createdAt": "2026-12-28T13:43:44.425Z",
+  "forgetAfter": null,
+  "forgetReason": null,
+  "metadata": null
+}
+```
+
+**Notes:**
+
+- An edit creates a new version with a **new `id`**; use that ID for later edits and deletes
+
+---
+
+## DELETE /v4/memories — Delete a Memory
+
+Probed 2026-12-28. The ID goes in the body, not the URL.
+
+**Success (200 OK):**
+
+Request:
+
+```json
+{
+  "id": "MshiSrq2XhNwTBiTNhvwuG",
+  "containerTag": "probe_test"
+}
+```
+
+Response:
+
+```json
+{
+  "id": "MshiSrq2XhNwTBiTNhvwuG",
+  "forgotten": true
+}
+```
+
+**Unknown ID (404 Not Found):**
+
+- Body: `{"error": "Memory not found"}`
+
+---
+
+## Request Headers (All Endpoints)
 
 **Required:**
 
 - `Authorization: Bearer <SUPERMEMORY_API_KEY>` — the API key from self-hosted instance setup
 - `Content-Type: application/json`
 
-**Response Headers (Both):**
+**Response Headers (All):**
 
 - `Content-Type: application/json`
 - `Vary: Origin`
@@ -151,6 +219,7 @@ Response:
 | 401    | Auth failure (any endpoint)                           | `{"error": "Unauthorized"}`                   |
 | 400    | Bad request (malformed JSON, missing required fields) | Error details (varies)                        |
 | 404    | Route not found                                       | Plain text: `404 Not Found`                   |
+| 404    | Unknown memory ID (DELETE)                            | `{"error": "Memory not found"}`               |
 
 ---
 
