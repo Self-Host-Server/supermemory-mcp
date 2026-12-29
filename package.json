@@ -2,11 +2,11 @@
   "name": "self-hosting-template",
   "private": true,
   "dependencies": {
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.3"
   },
   "devDependencies": {
-    "jscpd": "^5.4.3",
-    "textlint": "^16.1.1",
+    "jscpd": "^5.4.4",
+    "textlint": "^16.2.0",
     "textlint-rule-common-misspellings": "^1.0.1",
     "textlint-rule-write-good": "^2.0.0"
   }
